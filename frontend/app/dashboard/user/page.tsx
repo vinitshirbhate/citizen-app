@@ -39,17 +39,36 @@ export default function UserDashboard() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const fileInput = document.getElementById("dropzone-file") as HTMLInputElement;
+    const file = fileInput?.files?.[0];
+
     if (!description || !location) {
       alert("Please provide a description and mark the location on the map.");
       return;
     }
     
     setIsSubmitting(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
+    
+    try {
+      const formData = new FormData();
+      formData.append("description", description);
+      formData.append("lat", location.lat.toString());
+      formData.append("lng", location.lng.toString());
+      if (file) {
+        formData.append("file", file);
+      }
+
+      const response = await fetch("http://localhost:8000/api/grievances", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to submit grievance");
+      }
+      
       setSubmitted(true);
       // Reset after 3 seconds
       setTimeout(() => {
@@ -57,8 +76,14 @@ export default function UserDashboard() {
         setDescription("");
         setPhotoPreview(null);
         setLocation(null);
+        if (fileInput) fileInput.value = "";
       }, 3000);
-    }, 1500);
+    } catch (error) {
+      console.error(error);
+      alert("An error occurred while submitting.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
